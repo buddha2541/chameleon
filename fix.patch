@@ -1,0 +1,62 @@
+diff --git a/src/chameleon/loader.py b/src/chameleon/loader.py
+index 04febba..58ecd72 100644
+--- a/src/chameleon/loader.py
++++ b/src/chameleon/loader.py
+@@ -85,15 +85,17 @@ class TemplateLoader:
+ 
+     def __init__(
+         self,
+-        search_path: Sequence[str] | str | None = None,
++        search_path: Sequence[str | os.PathLike[str]] | str | os.PathLike[str] | None = None,
+         default_extension: str | None = None,
+         **kwargs: Any
+     ) -> None:
+ 
+         if search_path is None:
+             search_path = []
+-        if isinstance(search_path, str):
+-            search_path = [search_path]
++        elif isinstance(search_path, (str, os.PathLike)):
++            search_path = [os.fspath(search_path)]
++        else:
++            search_path = [os.fspath(path) for path in search_path]
+         if default_extension is not None:
+             self.default_extension = ".%s" % default_extension.lstrip('.')
+         self.search_path = search_path
+diff --git a/src/chameleon/tests/test_loader.py b/src/chameleon/tests/test_loader.py
+index f9276ec..104e534 100644
+--- a/src/chameleon/tests/test_loader.py
++++ b/src/chameleon/tests/test_loader.py
+@@ -25,6 +25,12 @@ class LoadTests:
+             result.filename,
+             os.path.join(here, 'hello_world.pt'))
+ 
++    def test_load_pathlib_search_path(self):
++        here = Path(__file__).parent / "inputs"
++        loader = self._makeOne(search_path=here)
++        result = self._load(loader, "hello_world.pt")
++        self.assertEqual(result.filename, str(here / "hello_world.pt"))
++
+     def test_load_relative_default_extension(self):
+         import os
+         here = os.path.join(os.path.dirname(__file__), "inputs")
+diff --git a/src/chameleon/zpt/loader.py b/src/chameleon/zpt/loader.py
+index 0182535..10c2301 100644
+--- a/src/chameleon/zpt/loader.py
++++ b/src/chameleon/zpt/loader.py
+@@ -1,5 +1,6 @@
+ from __future__ import annotations
+ 
++import os
+ from typing import TYPE_CHECKING
+ from typing import Any
+ from typing import Literal
+@@ -27,7 +28,7 @@ class TemplateLoader(BaseLoader):
+ 
+     def __init__(
+         self,
+-        search_path: Sequence[str] | str | None = None,
++        search_path: Sequence[str | os.PathLike[str]] | str | os.PathLike[str] | None = None,
+         default_extension: str | None = None,
+         *,
+         formats: _FormatsMapping | None = None,
